@@ -156,7 +156,7 @@ with bottom_row_right:
             yaxis_title="场所",
         )
         st.plotly_chart(heatmap_fig, use_container_width=True)
-        st.caption("热力图适合在答辩中快速说明“问题主要集中在哪些场所、哪些类别”，便于把治理策略落到具体使用场景。")
+        st.caption("热力图用于说明问题主要集中在哪些场所、哪些类别，便于把治理策略落到具体使用场景。")
 
 top_waste_name = top_item_name(df, "_annual_standby_energy_kwh", "_device_name")
 top_priority_name = top_item_name(df, "_priority_score", "_device_name")

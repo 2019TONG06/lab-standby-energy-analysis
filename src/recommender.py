@@ -1,78 +1,109 @@
 import pandas as pd
-from src.config import ELECTRICITY_PRICE, CARBON_FACTOR
+
+from src.config import CARBON_FACTOR, ELECTRICITY_PRICE
+
 
 def generate_recommendations(df: pd.DataFrame) -> pd.DataFrame:
     """
-    多模态处方生成引擎：挂钩画像、异常标识、硬件身份签发处置预案。
-    输出：recommendation、recommendation_type、expected_benefit、risk_note 以及衍生的绝对减排收益估值。
+    Generate rule-based governance recommendations.
+
+    Output fields include recommendation, recommendation_type, priority_level,
+    expected_benefit, risk_note, and estimated saving metrics.
     """
-    if df.empty: return df
+    if df.empty:
+        return df
+
     res = df.copy()
 
     def recommend(row):
-        cat = str(row.get('category', '')).lower()
-        cluster = str(row.get('cluster_label', ''))
-        anomaly_level = str(row.get('anomaly_level', '低'))
-        auto_shutdown = str(row.get('auto_shutdown_supported', 'no')).strip().lower()
-        
-        # 识别关键路径节点
-        is_essential = '服务器' in cat or '超算' in cat or '冷冻箱' in cat or '刚需保留型' in cluster
-        
-        rec = "该类簇当前维稳表现良好，处于合理用能波动区间。"
-        rec_type = "保持常开并纳入常态监测"
-        benefit = "确保护城河类业务稳定运行，降低无用干预消耗。"
-        risk = "几乎不蕴含强干预带来的业务阻断衍生事故。"
+        cat = str(row.get("category", "")).lower()
+        cluster = str(row.get("cluster_label", ""))
+        anomaly_level = str(row.get("anomaly_level", "低"))
+        auto_shutdown = str(row.get("auto_shutdown_supported", "no")).strip().lower()
+
+        is_essential = (
+            "服务器" in cat
+            or "超算" in cat
+            or "冷冻箱" in cat
+            or "刚需保留型" in cluster
+        )
+        standby_energy = float(row.get("annual_standby_energy_kwh", 0) or 0)
+        standby_ratio = float(
+            row.get("standby_energy_ratio", row.get("standby_waste_ratio", 0)) or 0
+        )
+        age_years = float(row.get("age_years", 0) or 0)
+
+        rec = "维持现有管理方式，纳入定期复核。"
+        rec_type = "常规观察"
+        priority = "低"
+        benefit = "保持设备运行稳定，避免不必要的治理投入。"
+        risk = "节能收益有限。"
         saving_kwh = 0.0
         cost_est = 0.0
-        
-        # 细粒度规则推论
+
         if is_essential:
-            rec = "严防物理切断干预！建议直置于系统最高赦免白名单，仅作环境探针监控"
+            rec = "列入关键设备白名单，不建议直接断电，可仅做状态监测和使用记录复核。"
             rec_type = "白名单豁免"
-            benefit = "极低的违规风险保障了天际线级的重点实验成果留存。"
-            risk = "能耗刚需支出无法继续收敛下压。"
-        elif '可优先' in cluster or ('高效' not in cluster and anomaly_level == '高'):
-            if auto_shutdown == 'yes':
-                rec = "靶向下发自动电源软切断或深休眠模式策略报文"
+            benefit = "降低误断电对实验或服务连续性的影响。"
+            risk = "刚性运行设备的节能空间有限。"
+        elif age_years >= 6 and standby_ratio >= 0.35:
+            rec = "建议报废更新或更换为低待机功耗设备，并在替换前复核实际使用频率。"
+            rec_type = "报废更新"
+            priority = "高"
+            benefit = "减少老旧设备长期待机损耗，并降低后续维护风险。"
+            risk = "需要一次性设备购置预算。"
+            saving_kwh = standby_energy
+            cost_est = row.get("rated_power_w", 300) * 2.5
+        elif (
+            "可优先" in cluster
+            or ("高效" not in cluster and anomaly_level == "高")
+            or standby_energy >= 80
+        ):
+            if auto_shutdown == "yes":
+                rec = "建议配置自动休眠或定时关机策略，优先减少夜间和周末待机。"
                 rec_type = "自动休眠配置"
-                benefit = "实施边界为0元成本的强力软解方案，预期立刻锁住超80%的白耗。"
-                risk = "可能激发老旧通信卡的不唤醒黑屏风险。"
-                saving_kwh = row.get('annual_standby_energy_kwh', 0) * 0.85
+                priority = "高"
+                benefit = "改造成本低，预计可减少大部分非使用时段待机耗电。"
+                risk = "需确认自动唤醒和数据保存设置。"
+                saving_kwh = standby_energy * 0.85
                 cost_est = 0.0
             else:
-                rec = "引入大范围末端改造，下发全域泛在物联网智能插座，非工作档口全拉闸"
-                rec_type = "智能插座改造"
-                benefit = "深度隔离无人时段虚耗，并获得宝贵的云端底层元数据追溯闭环。"
-                risk = "智能插座全域铺设存在首期的财务资本吃紧。"
-                saving_kwh = row.get('annual_standby_energy_kwh', 0) * 0.90
-                cost_est = 50.0 * row.get('quantity', 1)
-        elif '老旧' in cluster:
-            rec = "立项开启资产淘汰潮，以新型低功耗或变频引擎直接替换高损耗旧规实体"
+                rec = "建议夜间强制断电或配置时控插座，实施前确认不会影响实验连续性。"
+                rec_type = "时控插座改造"
+                priority = "高"
+                benefit = "可直接减少无人时段待机耗电。"
+                risk = "需要现场确认断电边界和设备重启要求。"
+                saving_kwh = standby_energy * 0.90
+                cost_est = 50.0 * row.get("quantity", 1)
+        elif "老旧" in cluster:
+            rec = "建议纳入老旧设备替换计划，优先选择低待机功耗型号。"
             rec_type = "老旧设备替换"
-            benefit = "彻底清除安全火灾暗雷隐患与元器件热损耗，达成跨代际的功耗红利。"
-            risk = "严重依赖固定资本支出的报废立项审计线。"
-            saving_kwh = row.get('annual_standby_energy_kwh', 0)
-            cost_est = row.get('rated_power_w', 300) * 2.5 # 系数估算采买费
-        elif '高频' in cluster:
-            rec = "柔性压缩周末及次工作日闲时，使用精细化组群实验室排班控制错峰"
+            priority = "中"
+            benefit = "降低老旧设备待机损耗和维护风险。"
+            risk = "依赖设备更新预算。"
+            saving_kwh = standby_energy
+            cost_est = row.get("rated_power_w", 300) * 2.5
+        elif "高频" in cluster:
+            rec = "建议优化预约和排班，减少周末及低使用时段的空载待机。"
             rec_type = "集中排班使用"
-            benefit = "优化了并行的设备重叠时长，提升整体有效载荷度率且无需硬改造。"
-            risk = "人为合规约束易遭师生反弹反噬。"
-            saving_kwh = row.get('annual_standby_energy_kwh', 0) * 0.40
+            priority = "中"
+            benefit = "无需硬件改造即可减少部分待机时间。"
+            risk = "需要使用人员配合。"
+            saving_kwh = standby_energy * 0.40
             cost_est = 0.0
-            
-        return pd.Series([rec, rec_type, benefit, risk, saving_kwh, cost_est])
+
+        return pd.Series([rec, rec_type, priority, benefit, risk, saving_kwh, cost_est])
 
     out = res.apply(recommend, axis=1)
-    res['recommendation'] = out[0]
-    res['recommendation_type'] = out[1]
-    res['expected_benefit'] = out[2]
-    res['risk_note'] = out[3]
-    
-    # 回迁衍生工程数值供 TOPSIS
-    res['potential_saving_kwh'] = out[4]
-    res['estimated_retrofit_cost'] = out[5]
-    res['potential_saving_cost'] = res['potential_saving_kwh'] * ELECTRICITY_PRICE
-    res['potential_reduction_kg'] = res['potential_saving_kwh'] * CARBON_FACTOR
-    
+    res["recommendation"] = out[0]
+    res["recommendation_type"] = out[1]
+    res["priority_level"] = out[2]
+    res["expected_benefit"] = out[3]
+    res["risk_note"] = out[4]
+
+    res["potential_saving_kwh"] = out[5]
+    res["estimated_retrofit_cost"] = out[6]
+    res["potential_saving_cost"] = res["potential_saving_kwh"] * ELECTRICITY_PRICE
+    res["potential_reduction_kg"] = res["potential_saving_kwh"] * CARBON_FACTOR
+
     return res

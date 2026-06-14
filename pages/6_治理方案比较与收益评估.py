@@ -65,7 +65,7 @@ with chart_col1:
     )
     fig.update_layout(margin=dict(l=0, r=20, t=10, b=0))
     st.plotly_chart(fig, use_container_width=True)
-    st.caption("该图直接比较不同治理方案的投入与产出，适合在答辩中说明“花多少钱、每年能省多少钱”。")
+    st.caption("该图直接比较不同治理方案的投入与产出，用于说明治理成本和年度节省电费之间的关系。")
 
 with chart_col2:
     st.markdown("### 回本周期与减排效果")
@@ -147,6 +147,6 @@ summary_lines = [
     f"从当前测算结果看，最值得优先考虑的方案是 {best_plan['方案']}。"
     if best_plan is not None
     else "当前样本尚不足以区分更优的治理方案。",
-    "方案比较结果适合和优先级评估页一起展示，用于说明为什么选择某一覆盖比例作为答辩建议方案。",
+    "方案比较结果适合和优先级评估页一起查看，用于说明为什么选择某一覆盖比例作为建议方案。",
 ]
 render_result_summary(summary_lines)

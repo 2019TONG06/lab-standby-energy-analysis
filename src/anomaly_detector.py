@@ -33,7 +33,7 @@ def detect_anomalies(df: pd.DataFrame) -> pd.DataFrame:
     s_min, s_max = scores.min(), scores.max()
     res['anomaly_score'] = ((scores - s_min) / (s_max - s_min + 1e-9)) * 100
 
-    # 2. 规则诊断层：构建直击评审答辩痛点的可解释性标签
+    # 2. 规则诊断层：生成便于复核的解释标签
     def interpret_anomaly(row):
         score = row['anomaly_score']
         reasons = []

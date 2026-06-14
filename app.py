@@ -10,7 +10,7 @@ from src.page_utils import (
 from src.utils import get_sample_data_path, validate_dataframe
 
 st.set_page_config(
-    page_title="竞赛展示首页",
+    page_title="实验室待机能耗分析系统",
     page_icon="📘",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -86,7 +86,7 @@ st.markdown(
         <div class="hero-title">高校实验室待机能耗分析与治理评估系统</div>
         <div class="hero-subtitle">
             本系统面向高校实验室常见设备的待机能耗问题，围绕“测算、识别、排序、比较、导出”形成完整展示链路，
-            用于竞赛答辩、场景分析与治理方案论证。
+            用于场景分析、设备筛查与治理方案论证。
         </div>
     </div>
     """,
@@ -238,7 +238,7 @@ st.markdown(
 
 summary_lines = [
     "首页用于说明项目背景、目标、方法、适用范围以及建议的展示顺序。",
-    "如果已经载入数据，页面顶部会同步显示核心测算结果，便于答辩时快速切入结论。",
+    "如果已经载入数据，页面顶部会同步显示核心测算结果，便于快速了解当前样本的主要结论。",
     "若尚未载入数据，可先使用内置样例或前往“数据接入与设备台账”页面开始分析。",
 ]
 render_result_summary(summary_lines)

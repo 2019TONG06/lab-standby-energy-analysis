@@ -120,12 +120,12 @@ def render_sidebar_navigation() -> None:
     with st.sidebar:
         st.markdown("### 页面导航")
         st.page_link("pages/1_数据接入与运行环境.py", label="1. 数据接入与设备台账")
-        st.page_link("pages/2_设备级能耗孪生测算.py", label="2. 系统总览")
-        st.page_link("pages/3_孤立网络异常诊断分析.py", label="3. 异常识别结果")
-        st.page_link("pages/4_自适应群组画像研判.py", label="4. 设备分组分析")
-        st.page_link("pages/5_多目标治理优先级决策.py", label="5. 优先级评估")
-        st.page_link("pages/6_兵棋策略仿真与ROI评估.py", label="6. 治理方案比较与收益评估")
-        st.page_link("pages/7_系统结论归档与产物导出.py", label="7. 报告导出")
+        st.page_link("pages/2_系统总览.py", label="2. 系统总览")
+        st.page_link("pages/3_异常识别结果.py", label="3. 异常识别结果")
+        st.page_link("pages/4_设备分组分析.py", label="4. 设备分组分析")
+        st.page_link("pages/5_优先级评估.py", label="5. 优先级评估")
+        st.page_link("pages/6_治理方案比较与收益评估.py", label="6. 治理方案比较与收益评估")
+        st.page_link("pages/7_报告导出.py", label="7. 报告导出")
 
 
 def has_columns(df: pd.DataFrame, columns: list[str]) -> bool:

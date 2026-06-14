@@ -5,8 +5,9 @@ from sklearn.preprocessing import StandardScaler
 
 def run_clustering(df: pd.DataFrame) -> pd.DataFrame:
     """
-    群组画像模块：基于轮廓系数系自动决定 k 值并下发拟人化标签与组分析解释。
-    输出：cluster_label (中文画像标签), cluster_description (类特征说明)
+    Cluster devices by energy-use features.
+
+    Output: cluster_label and cluster_description.
     """
     if df.empty:
         return df
@@ -21,13 +22,13 @@ def run_clustering(df: pd.DataFrame) -> pd.DataFrame:
     # 样本不足降级保护
     if len(X) < 5:
         res['cluster_label'] = "混合样本群"
-        res['cluster_description'] = "样本量过少无法有效切割多维流形，模型回退为平铺。"
+        res['cluster_description'] = "样本量过少，暂不进行聚类划分。"
         return res
         
     scaler = StandardScaler()
     X_scaled = scaler.fit_transform(X)
     
-    # 1. 自动试探并选择最佳 k 簇域
+    # 1. 在有限范围内选择轮廓系数较高的 k 值
     best_k = 3
     best_score = -1
     max_k = min(5, len(X) - 1)
@@ -46,7 +47,7 @@ def run_clustering(df: pd.DataFrame) -> pd.DataFrame:
     cluster_ids = kmeans.fit_predict(X_scaled)
     res['cluster_id'] = cluster_ids
     
-    # 2. 结合特征中心映射为极具价值的中文画像
+    # 2. 根据各组特征中心生成中文标签和说明
     cluster_stats = res.groupby('cluster_id')[['standby_waste_ratio', 'utilization_efficiency_index', 'governance_difficulty_index']].mean()
     
     def annotate_cluster(c_id):
@@ -55,15 +56,15 @@ def run_clustering(df: pd.DataFrame) -> pd.DataFrame:
         diff = cluster_stats.loc[c_id, 'governance_difficulty_index']
         
         if ratio > 0.6 and eff < 0.2:
-            return "高待机浪费型", "运行占比极低，长期保持高待机空载，是优先执行物理断电的绝佳目标。"
+            return "高待机浪费型", "运行占比较低，待机耗电占比较高，建议优先核查夜间和周末待机状态。"
         elif eff > 0.5:
-            return "高频常开型", "属于日常使用频繁的科研或办公节点，刚性需求强烈。"
+            return "高频常开型", "日常使用频率较高，治理前应确认是否存在连续运行需求。"
         elif diff > 6.0:
-            return "低效老旧型", "设备处于生命末期，技术历史包袱重，改造难度与受损风险极大。"
+            return "低效老旧型", "设备年限或治理难度较高，适合结合更新计划进行评估。"
         elif diff < 4.0 and ratio > 0.4:
-            return "可优先治理型", "门槛极低，只需简单挂载智能插座或进行规程修正即可斩获高节电率。"
+            return "可优先治理型", "治理难度较低且待机占比较高，可优先考虑时控插座或自动休眠策略。"
         else:
-            return "刚需保留型", "能耗表现相对均衡或改造意义微弱，保持原样稳健推演即可。"
+            return "刚需保留型", "能耗表现相对均衡或连续运行需求较强，建议保持观察并定期复核。"
 
     labels_map = {}
     desc_map = {}
